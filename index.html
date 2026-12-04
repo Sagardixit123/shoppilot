@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#13251f"><title>ShopPilot — Shop Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="auth.css">
+</head>
+<body>
+<section class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="brand-mark auth-brand">S</div>
+    <div class="eyebrow">SHOPPILOT WORKSPACE</div>
+    <h1>Sign in to your shop</h1>
+    <p id="authMessage">Use your Google account to securely access and sync your shop data.</p>
+    <button class="btn btn-primary google-btn" id="googleSignInBtn">Continue with Google</button>
+    <small class="auth-note">Your shop data is private to your signed-in account.</small>
+  </div>
+</section>
+<div class="app-shell" id="appShell" hidden>
+  <aside class="sidebar">
+    <div class="brand"><div class="brand-mark">S</div><div><b>ShopPilot</b><small>SHOP MANAGEMENT</small></div></div>
+    <div class="shop-chip"><span class="shop-avatar">✦</span><div><b id="shopNameSide">My Store</b><small>Owner workspace</small></div><span class="online-dot"></span></div>
+    <nav class="nav">
+      <button class="nav-link active" data-view="overview"><span>▦</span> Overview</button>
+      <button class="nav-link" data-view="sales"><span>↗</span> Daily sales</button>
+      <button class="nav-link" data-view="inventory"><span>▤</span> Inventory</button>
+      <button class="nav-link" data-view="customers"><span>♙</span> Customers</button>
+      <button class="nav-link" data-view="insights"><span>✧</span> Business insights</button>
+    </nav>
+    <div class="sidebar-bottom"><div class="help-card"><div class="help-icon">✦</div><b>Grow your shop</b><p>Track every sale. Know your stock. Make smarter decisions.</p><button class="text-button" data-goto="insights">View insights →</button></div><div class="side-foot">SHOPPILOT <span>•</span> VERSION 1.0</div></div>
+  </aside>
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow" id="todayLabel">YOUR BUSINESS AT A GLANCE</div><h1 id="pageTitle">Overview</h1></div><div class="top-actions"><button class="icon-btn" id="backupBtn" title="Export backup">⇩</button><button class="owner-pill" id="signOutBtn"><span class="owner-avatar">O</span><span><b>Sign out</b><small id="accountEmail">Google account</small></span></button></div></header>
+    <section class="view active" id="view-overview">
+      <div class="welcome-row"><div><h2>Good business starts with clarity. <span>✦</span></h2><p>Here’s what’s happening in your shop today.</p></div><button class="btn btn-primary" data-goto="sales">＋ Create today’s sale</button></div>
+      <div class="stat-grid">
+        <article class="stat-card"><div class="stat-top"><span>Today's sales</span><span class="stat-icon green">↗</span></div><strong id="statTodaySales">₹0</strong><small id="statTodayCount">0 bills today</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Estimated gross profit</span><span class="stat-icon blue">◈</span></div><strong id="statProfit">₹0</strong><small>Based on product purchase cost</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Products in inventory</span><span class="stat-icon amber">▤</span></div><strong id="statProducts">0</strong><small id="statLowStock">0 need restocking</small></article>
+        <article class="stat-card"><div class="stat-top"><span>Customers</span><span class="stat-icon violet">♙</span></div><strong id="statCustomers">0</strong><small>Saved customer profiles</small></article>
+      </div>
+      <div class="content-grid">
+        <article class="panel"><div class="panel-head"><div><h3>Sales overview</h3><p>Revenue across the last 7 days</p></div><span class="badge badge-soft">LAST 7 DAYS</span></div><div class="chart" id="salesChart"></div></article>
+        <article class="panel"><div class="panel-head"><div><h3>Stock watch</h3><p>Products that need attention</p></div><button class="text-button" data-goto="inventory">View inventory →</button></div><div id="stockWatch" class="compact-list"></div></article>
+      </div>
+      <article class="panel recent-panel"><div class="panel-head"><div><h3>Recent sales</h3><p>Your latest recorded bills</p></div><button class="text-button" data-goto="sales">All sales →</button></div><div class="table-wrap"><table><thead><tr><th>SALE ID</th><th>DATE</th><th>CUSTOMER</th><th>ITEMS</th><th>AMOUNT</th></tr></thead><tbody id="recentSales"></tbody></table></div></article>
+    </section>
+    <section class="view" id="view-sales">
+      <div class="section-intro"><div><h2>Daily sales book</h2><p>Create a separate sales record for each business day and reconcile your closing amount.</p></div><div class="date-control"><label for="saleDate">BUSINESS DATE</label><input type="date" id="saleDate"></div></div>
+      <div class="sales-summary" id="dailySummary"></div>
+      <div class="two-col">
+        <article class="panel"><div class="panel-head"><div><h3>Add a sale</h3><p>Choose products and quantities for this bill.</p></div><span class="badge badge-green">NEW BILL</span></div>
+          <form id="saleForm">
+            <div class="form-grid"><label>Customer<select id="saleCustomer"><option value="">Walk-in customer</option></select></label><label>Payment method<select id="paymentMethod"><option>Cash</option><option>UPI</option><option>Card</option><option>Credit</option><option>Other</option></select></label></div>
+            <div class="divider"></div><div class="line-head"><b>Bill items</b><button type="button" class="text-button" id="addLineBtn">＋ Add item</button></div>
+            <div id="saleLines"></div>
+            <div class="bill-total"><span>Bill total</span><strong id="billTotal">₹0.00</strong></div>
+            <label class="full-label">Note (optional)<input id="saleNote" placeholder="e.g. delivery, discount details"></label>
+            <button class="btn btn-primary full-btn" type="submit">Save sale to daily book →</button>
+          </form>
+        </article>
+        <article class="panel"><div class="panel-head"><div><h3>Day-end reconciliation</h3><p>Compare recorded sales with the money collected.</p></div><span class="badge badge-soft">CLOSING CHECK</span></div>
+          <div class="reconcile-box"><span>Recorded sales total</span><strong id="reconcileSales">₹0</strong></div>
+          <label class="full-label">Actual amount collected (₹)<input type="number" min="0" step="0.01" id="actualCollected" placeholder="Enter cash / UPI / card total"></label>
+          <button class="btn btn-secondary full-btn" id="reconcileBtn">Check difference</button>
+          <div id="reconcileResult" class="reconcile-result">Enter the actual amount collected to cross-check your books.</div>
+          <div class="tip-box"><b>Quick tip</b><p>For accurate reconciliation, include all payment methods collected today. Credit sales are recorded separately in the bill list.</p></div>
+        </article>
+      </div>
+      <article class="panel"><div class="panel-head"><div><h3 id="dailyTitle">Sales for selected date</h3><p>Every bill and product quantity recorded for this day.</p></div><span class="badge badge-soft" id="dailyBillCount">0 BILLS</span></div><div class="table-wrap"><table><thead><tr><th>SALE ID / TIME</th><th>CUSTOMER</th><th>PRODUCTS & QTY</th><th>PAYMENT</th><th>AMOUNT</th><th></th></tr></thead><tbody id="dailySalesRows"></tbody></table></div></article>
+    </section>
+    <section class="view" id="view-inventory">
+      <div class="section-intro"><div><h2>Inventory management</h2><p>Keep product quantities and purchase costs up to date.</p></div><button class="btn btn-primary" id="newProductBtn">＋ Add product</button></div>
+      <div class="toolbar"><input id="productSearch" placeholder="⌕  Search products..." /><select id="stockFilter"><option value="all">All stock</option><option value="low">Low stock</option><option value="out">Out of stock</option></select></div>
+      <article class="panel"><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>SKU</th><th>SELL PRICE</th><th>BUY COST</th><th>IN STOCK</th><th>STATUS</th><th></th></tr></thead><tbody id="inventoryRows"></tbody></table></div></article>
+    </section>
+    <section class="view" id="view-customers">
+      <div class="section-intro"><div><h2>Customer book</h2><p>Save customer details and understand repeat business.</p></div><button class="btn btn-primary" id="newCustomerBtn">＋ Add customer</button></div>
+      <div class="toolbar"><input id="customerSearch" placeholder="⌕  Search by name, phone or email..." /></div>
+      <article class="panel"><div class="table-wrap"><table><thead><tr><th>CUSTOMER</th><th>PHONE</th><th>EMAIL</th><th>TOTAL SPENT</th><th>VISITS</th><th></th></tr></thead><tbody id="customerRows"></tbody></table></div></article>
+    </section>
+    <section class="view" id="view-insights">
+      <div class="section-intro"><div><h2>Business insights</h2><p>Practical recommendations based on your recorded sales and stock.</p></div><span class="badge badge-green">SMART ANALYSIS</span></div>
+      <div class="insight-banner"><div class="sparkle">✧</div><div><b>Your shop, made easier to understand.</b><p>Insights update automatically whenever you record a sale or change stock.</p></div></div>
+      <div id="insightCards" class="insight-grid"></div>
+      <article class="panel"><div class="panel-head"><div><h3>Product movement</h3><p>Units sold in the last 30 days compared with current stock.</p></div></div><div class="table-wrap"><table><thead><tr><th>PRODUCT</th><th>UNITS SOLD</th><th>CURRENT STOCK</th><th>RECOMMENDATION</th></tr></thead><tbody id="movementRows"></tbody></table></div></article>
+      <p class="disclaimer">Note: These are rule-based business suggestions calculated from your local records, not predictions from an external AI model. Use them as guidance and verify important business decisions.</p>
+    </section>
+  </main>
+</div>
+<div class="modal-backdrop" id="modalBackdrop"><div class="modal"><div class="modal-head"><div><div class="eyebrow">SHOPPILOT WORKSPACE</div><h3 id="modalTitle">Add product</h3></div><button class="close-btn" id="closeModal">×</button></div><form id="modalForm"></form></div></div>
+<div class="toast" id="toast"></div>
+<script type="module" src="firebase-client.js"></script>
+</body></html>
