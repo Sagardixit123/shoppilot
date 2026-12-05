@@ -89,6 +89,17 @@
       <p class="disclaimer">Note: These are rule-based business suggestions calculated from your local records, not predictions from an external AI model. Use them as guidance and verify important business decisions.</p>
     </section>
   </main>
+  <section class="support-chat" aria-label="Help and support chat">
+    <button class="support-launcher" id="supportLauncher" type="button" aria-expanded="false" aria-controls="supportPanel" aria-label="Open help and support chat">?</button>
+    <div class="support-panel" id="supportPanel" hidden>
+      <header class="support-header"><div><strong>Help &amp; support</strong><small>ShopPilot support</small></div><button class="support-close" id="supportClose" type="button" aria-label="Close support chat">×</button></header>
+      <div class="support-messages" id="supportMessages" role="log" aria-live="polite"></div>
+      <form class="support-form" id="supportForm">
+        <input id="supportInput" type="text" autocomplete="off" placeholder="Type a message..." aria-label="Your message" required>
+        <button id="supportSend" type="submit" aria-label="Send message">Send</button>
+      </form>
+    </div>
+  </section>
 </div>
 <div class="modal-backdrop" id="modalBackdrop"><div class="modal"><div class="modal-head"><div><div class="eyebrow">SHOPPILOT WORKSPACE</div><h3 id="modalTitle">Add product</h3></div><button class="close-btn" id="closeModal">×</button></div><form id="modalForm"></form></div></div>
 <div class="toast" id="toast"></div>

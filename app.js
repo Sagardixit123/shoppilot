@@ -42,4 +42,94 @@ function openCustomerForm(c={}){openModal(c.id?'Edit customer':'Add customer',`<
 function editCustomer(cid){let c=db.customers.find(x=>x.id===cid);if(c)openCustomerForm(c)}function deleteCustomer(cid){if(db.sales.some(s=>s.customerId===cid)){toast('Customer has sales history; keep the record for accurate reports.');return}if(confirm('Delete this customer?')){db.customers=db.customers.filter(c=>c.id!==cid);save()}}
 function renderInsights(){let cutoff=Date.now()-30*86400000, recent=db.sales.filter(s=>new Date(s.date+'T00:00:00').getTime()>=cutoff),sold={};recent.forEach(s=>s.items.forEach(i=>sold[i.productId]=(sold[i.productId]||0)+i.qty));let low=db.products.filter(p=>p.stock<=p.min),slow=db.products.filter(p=>(sold[p.id]||0)===0&&p.stock>0),top=db.products.slice().sort((a,b)=>(sold[b.id]||0)-(sold[a.id]||0))[0],gross=recent.reduce((a,s)=>a+s.items.reduce((x,i)=>x+(i.price-i.cost)*i.qty,0),0);let cards=[];cards.push({icon:'⚑',title:'Restock priority',text:low.length?`${low.length} product(s) are at or below their minimum stock: ${low.slice(0,4).map(p=>p.name+' ('+p.stock+')').join(', ')}. Review supplier lead times and replenish before they run out.`:'No products are below their minimum-stock alert. Keep monitoring fast-moving items.'});cards.push({icon:'◌',title:'Slow-moving stock',text:slow.length?`${slow.length} stocked product(s) had no recorded sales in the last 30 days: ${slow.slice(0,4).map(p=>p.name).join(', ')}. Consider a small bundle, better shelf placement or a limited promotion; avoid reordering until demand improves.`:'Every in-stock product has at least one recorded sale in the last 30 days.'});cards.push({icon:'↗',title:'Best seller',text:top&&(sold[top.id]||0)>0?`${top.name} is currently your top unit seller with ${sold[top.id]} unit(s) sold in the last 30 days. Check its margin and keep enough stock available.`:'Not enough sales history yet. Record sales regularly to identify your best seller.'});cards.push({icon:'₹',title:'Estimated gross profit',text:`Estimated gross profit from recorded sales in the last 30 days is ${money(gross)}. This is sales price minus product purchase cost; it does not include rent, wages, taxes or other expenses.`});cards.push({icon:'✦',title:'Ways to improve sales',text:'Try grouping complementary products, displaying frequently purchased items near the counter, contacting repeat customers about relevant offers and tracking which promotions lead to actual repeat sales.'});cards.push({icon:'◎',title:'Data quality tip',text:'Enter purchase cost for every product and record every bill on the correct date. Accurate costs and complete sales records make stock and profit insights more useful.'});$('#insightCards').innerHTML=cards.map(c=>`<div class="insight-card"><div class="insight-symbol">${c.icon}</div><div><h4>${c.title}</h4><p>${c.text}</p></div></div>`).join('');$('#movementRows').innerHTML=db.products.length?db.products.map(p=>{let n=sold[p.id]||0,rec=p.stock<=p.min?'Restock soon':n===0?'Review / promote':n>=p.stock?'Watch stock':'Stock looks OK';return`<tr><td><b>${esc(p.name)}</b></td><td>${n}</td><td>${p.stock}</td><td>${rec}</td></tr>`}).join(''):'<tr><td colspan="4" class="empty-state">Add products to see movement analysis.</td></tr>'}
 $('#backupBtn').onclick=()=>{let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='shoppilot-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href);toast('Backup downloaded.')};
+const SUPPORT_WEBHOOK_URL='https://sagardixit.app.n8n.cloud/webhook/shoppilot-support-v2';
+const supportLauncher=$('#supportLauncher'),supportPanel=$('#supportPanel'),supportMessages=$('#supportMessages'),supportForm=$('#supportForm'),supportInput=$('#supportInput'),supportSend=$('#supportSend');
+let supportStep='',supportTicket={name:'',email:'',message:''},supportGreeted=false;
+function supportMessage(text,actionLabel,action,role='bot'){
+  const message=document.createElement('div');message.className='support-message support-'+role;message.textContent=text;
+  if(action){const button=document.createElement('button');button.type='button';button.className='support-action';button.textContent=actionLabel;button.onclick=action;message.appendChild(button)}
+  supportMessages.appendChild(message);supportMessages.scrollTop=supportMessages.scrollHeight;
+}
+function supportReply(body){
+  if(!body)return '';
+  try{let data=JSON.parse(body);if(typeof data==='string')return data;if(Array.isArray(data))data=data[0]||{};if(data.json&&typeof data.json==='object')data=data.json;const reply=data.reply||data.message||data.output||data.text;return typeof reply==='string'?reply:body}
+  catch(error){console.warn('Support webhook returned non-JSON text; displaying it as-is.',error);return body}
+}
+async function sendSupportWebhook(payload){
+  if(!SUPPORT_WEBHOOK_URL)throw new Error('Support requests are not connected yet.');
+  const response=await fetch(SUPPORT_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)});
+  if(!response.ok)throw new Error(`Support service returned ${response.status}.`);
+  return supportReply((await response.text()).trim());
+}
+function openSupportChat(){
+  supportPanel.hidden=false;supportLauncher.setAttribute('aria-expanded','true');supportInput.focus();
+  if(!supportGreeted){supportGreeted=true;supportMessage('Namaste! Sales, inventory, backup aur account sync mein madad kar sakta hoon.');supportMessage('Aapko kis cheez mein help chahiye?', 'Contact support', startSupportTicket)}
+}
+function startSupportTicket(){
+  supportTicket={name:'',email:'',message:''};supportStep='name';supportInput.type='text';supportInput.value='';supportInput.placeholder='Your name';supportInput.focus();
+  supportMessage('Sure — what name should we use for your support request?');
+}
+function answerSupportFaq(text){
+  const query=text.toLowerCase();
+  if(/what can|features|kya kar sak|kya hota|app me kya|app mein kya|madad|help/.test(query))return 'ShopPilot mein aap:\n1. Daily sales aur bills record kar sakte hain.\n2. Inventory, stock aur low-stock alerts manage kar sakte hain.\n3. Customers aur unki purchase history save kar sakte hain.\n4. Day-end sales reconcile aur JSON backup download kar sakte hain.\n5. Business insights aur sales reports dekh sakte hain.';
+  if(/customer|customers|grahak|ग्राहक|कस्टमर/.test(query)){
+    const asksVisits=/kon|kaun|who|aaya|aaye|aya|came|visit|visited|कौन|आया|आए|आये/.test(query);
+    const asksList=/list|all|sab|saare|naam|name|सूची|सभी|सब|नाम/.test(query);
+    if(asksVisits){
+      const sales=daySales(today());
+      if(!sales.length)return `Customer visits — ${dateFmt(today())}\nNo customer visits or sales are recorded today.\nSaved customers: ${db.customers.length}`;
+      const visits=new Map();
+      sales.forEach(sale=>{const name=sale.customerName||'Walk-in';visits.set(name,(visits.get(name)||0)+1)});
+      const rows=[...visits].map(([name,bills],index)=>`${index+1}. ${name} — ${bills} bill${bills===1?'':'s'}`);
+      return `Customer visits — ${dateFmt(today())}\n${rows.join('\n')}\nTotal bills: ${sales.length}\nUnique customer entries: ${visits.size}`;
+    }
+    if(asksList){
+      if(!db.customers.length)return 'Saved customers\nNo customer profiles have been added yet.';
+      return `Saved customers (${db.customers.length})\n${db.customers.map((customer,index)=>`${index+1}. ${customer.name}${customer.phone?' — '+customer.phone:''}`).join('\n')}`;
+    }
+  }
+  if(/sale|bill|checkout|बिक्री|बिल|सेल|बेच/.test(query))return 'Sale record karne ke liye Daily sales kholen, products aur quantity add karein, phir Save sale dabayein. Stock apne aap update hoga.';
+  if(/stock|inventory|product|माल|स्टॉक|उत्पाद|प्रोडक्ट/.test(query))return 'Inventory section mein products add/edit karein, quantity badlein, aur low-stock alerts dekhein.';
+  if(/backup|export|download|बैकअप|डाउनलोड|एक्सपोर्ट/.test(query))return 'Top bar ke download icon par click karke apne shop data ka JSON backup download karein.';
+  if(/sync|cloud|account|sign.?in|login|सिंक|खाता|लॉग.?इन/.test(query))return 'Shop data aapke signed-in Google account par sync hota hai. Sync error aaye to changes is device par rehte hain; notification check karke dobara try karein.';
+  return '';
+}
+supportLauncher.onclick=openSupportChat;
+$('#supportClose').onclick=()=>{supportPanel.hidden=true;supportLauncher.setAttribute('aria-expanded','false');supportLauncher.focus()};
+supportForm.onsubmit=async event=>{
+  event.preventDefault();const value=supportInput.value.trim();if(!value)return;
+  supportMessage(value,'',null,'user');supportInput.value='';
+  if(supportStep==='name'){
+    supportTicket.name=value;supportStep='email';supportInput.type='email';supportInput.placeholder='Your email address';supportMessage('What email address can we use to follow up?');return;
+  }
+  if(supportStep==='email'){
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){supportMessage('That email address does not look valid. Please enter it again.');return}
+    supportTicket.email=value;supportStep='message';supportInput.type='text';supportInput.placeholder='How can we help?';supportMessage('Please describe the issue or question.');return;
+  }
+  if(supportStep==='message'){
+    supportTicket.message=value;supportSend.disabled=true;supportInput.disabled=true;
+    try{
+      const reply=await sendSupportWebhook({action:'support_ticket',name:supportTicket.name,email:supportTicket.email,message:supportTicket.message,chatInput:supportTicket.message,source:'ShopPilot website',submittedAt:new Date().toISOString()});
+      supportMessage(reply||'Your support request was sent. We’ll follow up at '+supportTicket.email+'.');
+      supportStep='';supportInput.type='text';supportInput.placeholder='Type a message...';
+    }catch(error){
+      console.error('Unable to submit support request.',error);
+      supportMessage('Sorry, your request could not be sent right now. Please try again later.');
+      supportInput.value=supportTicket.message;
+    }finally{supportSend.disabled=false;supportInput.disabled=false;supportInput.focus()}
+    return;
+  }
+  const answer=answerSupportFaq(value);
+  if(answer)supportMessage(answer,'Contact support',startSupportTicket);
+  else{
+    supportSend.disabled=true;supportInput.disabled=true;supportMessage('Let me check that for you...');
+    try{
+      const reply=await sendSupportWebhook({action:'chat_message',message:value,chatInput:value,source:'ShopPilot website',submittedAt:new Date().toISOString()});
+      supportMessage(reply||'The n8n workflow received your message but did not return an answer.', 'Contact support', startSupportTicket);
+    }catch(error){
+      console.error('Unable to get a support chat reply.',error);
+      supportMessage('I could not reach the support workflow. Please try again or contact support.', 'Contact support', startSupportTicket);
+    }finally{supportSend.disabled=false;supportInput.disabled=false;supportInput.focus()}
+  }
+};
 addSampleIfEmpty();renderAll();$('#saleLines').innerHTML='';addSaleLine();

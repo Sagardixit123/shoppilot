@@ -1,0 +1,57 @@
+{
+  "name": "ShopPilot Help and Support",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "8c9f73c8-a6d2-4f58-8ec7-550740078e7e",
+        "responseMode": "lastNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "b697f073-09a3-4f45-8b5a-52d8b558b154",
+      "name": "ShopPilot chat webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const incoming = $input.first().json;\nconst payload = incoming.body && typeof incoming.body === 'object' ? incoming.body : incoming;\nconst action = String(payload.action || 'chat_message');\nconst message = String(payload.message || payload.chatInput || '').trim();\nconst query = message.toLowerCase();\n\nif (action === 'support_ticket') {\n  const ticket = {\n    id: `SP-${Date.now().toString(36).toUpperCase()}`,\n    name: String(payload.name || ''),\n    email: String(payload.email || ''),\n    message,\n    submittedAt: String(payload.submittedAt || new Date().toISOString())\n  };\n  return [{ json: {\n    reply: `Support request ${ticket.id} received. It is visible in this n8n workflow execution. No email or external ticket notification is configured yet.`,\n    ticket\n  } }];\n}\n\nlet reply;\nif (/sale|bill|checkout|bikri|bech|बिक्री|बिल|सेल/.test(query)) {\n  reply = 'Daily sales kholen, products aur quantity add karein, phir Save sale dabayein. Stock automatically update hota hai.';\n} else if (/stock|inventory|product|maal|माल|स्टॉक|उत्पाद|प्रोडक्ट/.test(query)) {\n  reply = 'Inventory section mein products add/edit karein, quantity badlein aur low-stock alerts dekhein.';\n} else if (/backup|export|download|बैकअप|डाउनलोड/.test(query)) {\n  reply = 'Top bar ke download icon par click karke apne shop data ka JSON backup download karein.';\n} else if (/sync|cloud|account|login|sign.?in|सिंक|खाता|लॉग.?इन/.test(query)) {\n  reply = 'Shop data signed-in Google account par sync hota hai. Sync error par notification check karein; unsynced changes isi device par rehte hain.';\n} else if (/customer|customers|grahak|ग्राहक|कस्टमर/.test(query)) {\n  reply = 'Customers section mein saved customer profiles, contact details aur purchase history dekhein. Aaj kaun aaya, uske liye sales bills mein customer select karke record karein.';\n} else {\n  reply = 'ShopPilot mein sales, inventory, customers, day-end reconciliation, backups aur business insights available hain. Apna sawal thoda detail mein poochhein ya Contact support chun kar request bhejein.';\n}\nreturn [{ json: { reply } }];"
+      },
+      "id": "d27ae83d-70b4-40d1-bff9-39490c138347",
+      "name": "Answer app questions and acknowledge tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        300
+      ]
+    }
+  ],
+  "connections": {
+    "ShopPilot chat webhook": {
+      "main": [
+        [
+          {
+            "node": "Answer app questions and acknowledge tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c1b6b22a-8a8b-43f4-862c-8634af57e527",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

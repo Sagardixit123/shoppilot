@@ -41,6 +41,17 @@ If Firestore is empty for the signed-in account, the app imports any existing Sh
 - The app syncs changes to Firestore after local saves. Other devices load the saved data when they open or reload the app; simultaneous edits are not merged. An offline edit stays in this browser and is retried at the next sign-in; check the sync notification if a save fails.
 - Gross profit is estimated as (selling price − purchase cost) × quantity. It excludes rent, wages, taxes and other overheads.
 - No payment gateway or card data collection.
+- The bottom-right Help & Support chat answers common app questions locally and can send a support request to an n8n Webhook.
+
+## Connect the support chat to n8n
+
+An importable starter workflow is included at `n8n-support-workflow.json`. In n8n, use **Workflows → Import from File**, choose that JSON file, save the workflow, then test it with the supplied `webhook-test` URL while the editor is listening. It handles `action: "chat_message"` and returns a `reply`; `action: "support_ticket"` returns a ticket ID and includes the ticket data in that n8n execution. The starter workflow does not send email or save tickets to an external ticket system.
+
+After testing, activate the workflow and change `webhook-test` to `webhook` in `SUPPORT_WEBHOOK_URL` in `app.js`; redeploy the site. The Webhook node allows cross-origin requests for the starter setup; restrict allowed origins to your site before production. An email/Sheets notification requires adding that destination in n8n and connecting your own credentials there.
+
+The URL currently configured in `app.js` is the supplied **test** webhook (`webhook-test`). In n8n, this URL only works while the workflow is listening for a test event. To keep the deployed website working, activate the workflow and replace it with its production webhook URL (`webhook/...`). Webhook URLs are public in a static website; protect the workflow from abuse in n8n and do not put private credentials in browser code.
+
+The n8n MCP server is not required for this website integration: MCP is for connecting an AI client to n8n tools, while the chat uses an n8n Webhook endpoint.
 
 ## Project structure
 
